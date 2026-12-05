@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#100d19">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex, nofollow">
+<title>Birthday Countdown</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts.css">
+<style>
+  :root {
+    --cream: #f4eee4;
+    --soft: #cbc4d8;
+    --muted: #8f89a3;
+    --rose: #f6a3b1;
+    --apricot: #fbba8f;
+    --butter: #f2de95;
+    --mint: #97e4c2;
+    --peri: #a5bcf9;
+  }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: #100d19;
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+  }
+  #bg, #grain, canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  #grain { pointer-events: none; opacity: 0.035; }  /* static paper grain, under the rings */
+
+  /* The 1600×1000 design stage, scaled to fit the screen by app.js */
+  #stage {
+    position: absolute; left: 0; top: 0; width: 1600px; height: 1000px;
+    transform-origin: 0 0; pointer-events: none;
+    color: var(--cream);
+  }
+  .panel {
+    position: absolute; left: 1012px; top: 0; width: 570px; height: 1000px;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .panel[hidden] { display: none; }
+
+  .title { font: 400 58px/1.05 'Londrina Solid', sans-serif; color: var(--soft); }
+  .days { display: flex; align-items: baseline; gap: 18px; margin-top: 8px; margin-left: -4px; }
+  .dnum { font: 900 250px/0.9 'Londrina Solid', sans-serif; letter-spacing: -0.01em; }
+  .dword { font: 900 76px/1 'Londrina Solid', sans-serif; color: var(--rose); }
+
+  .clock { display: flex; align-items: flex-start; margin-top: 30px; }
+  .unit { display: flex; flex-direction: column; align-items: center; }
+  .digits { font: 900 96px/1 'Londrina Solid', sans-serif; }
+  /* the font has no tabular figures: one fixed slot per digit, so the clock doesn't jiggle */
+  .digits i { display: inline-block; width: 0.54em; text-align: center; font-style: normal; }
+  .cap { font: 500 13px/1 'Jost', sans-serif; letter-spacing: 0.26em; text-transform: uppercase; margin-top: 14px; padding-left: 0.26em; }
+  .sep { width: 34px; height: 96px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 20px; }
+  .sep i { display: block; width: 8px; height: 8px; border-radius: 50%; background: #5f5973; }
+
+  .sleeps { margin-top: 62px; font: 400 46px/1.1 'Londrina Solid', sans-serif; color: var(--soft); }
+  .sleeps b { font-weight: 900; color: var(--cream); }
+  .dots { display: flex; gap: 11px; margin-top: 20px; height: 16px; }
+  .dots i { display: block; width: 16px; height: 16px; border-radius: 50%; }
+
+  .ptitle { font: 400 76px/1.05 'Londrina Solid', sans-serif; color: var(--butter); }
+  .pname { font: 900 210px/0.95 'Londrina Solid', sans-serif; margin: 6px 0 0 -4px; }
+  .psub { font: 400 54px/1.1 'Londrina Solid', sans-serif; color: var(--soft); margin-top: 22px; }
+
+  #hint {
+    position: fixed; left: 0; right: 0; bottom: 22px; text-align: center;
+    font: 500 13px 'Jost', sans-serif; letter-spacing: 0.24em; text-transform: uppercase;
+    color: var(--muted); opacity: 0; transition: opacity 1.2s; pointer-events: none;
+  }
+  #hint.show { opacity: 0.8; }
+  #fps {
+    position: fixed; left: 10px; top: 8px; font: 500 14px 'Jost', sans-serif;
+    color: var(--mint); opacity: 0.8; pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="grain"></div>
+<canvas id="rings" aria-hidden="true"></canvas>
+
+<div id="stage">
+  <section class="panel" id="countdown">
+    <div class="title"><span class="js-name">Elisa</span> turns <span class="js-age">6</span> in</div>
+    <div class="days"><span class="dnum" id="dnum">0</span><span class="dword" id="dword">days</span></div>
+    <div class="clock">
+      <div class="unit"><div class="digits" id="hh"><i>0</i><i>0</i></div><div class="cap" style="color: var(--apricot)">Hours</div></div>
+      <div class="sep"><i></i><i></i></div>
+      <div class="unit"><div class="digits" id="mm"><i>0</i><i>0</i></div><div class="cap" style="color: var(--butter)">Minutes</div></div>
+      <div class="sep"><i></i><i></i></div>
+      <div class="unit"><div class="digits" id="ss"><i>0</i><i>0</i></div><div class="cap" style="color: var(--mint)">Seconds</div></div>
+      <div class="sep"><i></i><i></i></div>
+      <div class="unit"><div class="digits" id="cc"><i>0</i><i>0</i></div><div class="cap" style="color: var(--peri)">1/100</div></div>
+    </div>
+    <div class="sleeps"><b id="snum">0</b> <span id="sword">sleeps</span> to go</div>
+    <div class="dots" id="dots"></div>
+  </section>
+
+  <section class="panel" id="party" hidden>
+    <div class="ptitle">Happy birthday,</div>
+    <div class="pname"><span class="js-name">Elisa</span>!</div>
+    <div class="psub">You are <span class="js-ageword">six</span> today</div>
+  </section>
+</div>
+
+<div id="hint">Tap anywhere for full screen</div>
+
+<script src="app.js"></script>
+</body>
+</html>

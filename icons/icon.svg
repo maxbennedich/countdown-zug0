@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="70%">
+      <stop offset="0" stop-color="#211b34"/><stop offset="1" stop-color="#0e0b16"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g fill="none" stroke-linecap="round" stroke-width="30" transform="rotate(-90 256 256)">
+    <circle cx="256" cy="256" r="160" stroke="#f6a3b1" stroke-opacity="0.1"/>
+    <circle cx="256" cy="256" r="122" stroke="#fbba8f" stroke-opacity="0.1"/>
+    <circle cx="256" cy="256" r="84"  stroke="#f2de95" stroke-opacity="0.1"/>
+    <circle cx="256" cy="256" r="46"  stroke="#97e4c2" stroke-opacity="0.1"/>
+    <circle cx="256" cy="256" r="160" stroke="#f6a3b1" stroke-dasharray="754 1005" pathLength="1005"/>
+    <circle cx="256" cy="256" r="122" stroke="#fbba8f" stroke-dasharray="384 766"  pathLength="766"/>
+    <circle cx="256" cy="256" r="84"  stroke="#f2de95" stroke-dasharray="370 528"  pathLength="528"/>
+    <circle cx="256" cy="256" r="46"  stroke="#97e4c2" stroke-dasharray="96 289"   pathLength="289"/>
+  </g>
+</svg>
