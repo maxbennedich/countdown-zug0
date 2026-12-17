@@ -1,6 +1,6 @@
 // Network first, falling back to the cache: updates show up on reload when
 // online, and the countdown keeps working if the Wi-Fi drops.
-const CACHE = 'countdown-v2';
+const CACHE = 'countdown-v3';
 const FILES = ['./', 'index.html', 'app.js', 'fonts.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {

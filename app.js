@@ -8,9 +8,9 @@
  * URL options (for testing):
  *   ?fps=1                   frame-rate meter, top left
  *   ?demo=midnight|last10|birthday|100days|300days
- *   ?at=2026-12-15T23:59:50  start the clock at this local time
+ *   ?at=2026-12-18T23:59:50  start the clock at this local time
  *   ?speed=60                run time faster (60 = a minute per second)
- *   ?name=Elisa&born=2020-12-16
+ *   ?name=Jacqueline&day=12-19
  *   ?center=cake|crown       what sits in the middle of the rings
  *   ?still=1                 no animation (for screenshots)
  */
@@ -19,9 +19,26 @@
 
   // ───────────── Settings ─────────────
   const CONFIG = {
-    name: 'Elisa',
-    birthdate: '2020-12-16', // YYYY-MM-DD
-    centerpiece: 'cake',     // 'cake' (one candle per year) or 'crown'
+    name: 'Jacqueline',
+    birthday: '12-19',       // MM-DD
+    centerpiece: 'cake',     // 'cake' or 'crown'
+  };
+
+  // Daylight: rich colours on warm cream. Rings are listed outside in, each
+  // [colour, deeper tail of its gradient, darker shade for small text on cream].
+  // Raspberry → orange → honey → pear is one continuous run of hues.
+  const PAL = {
+    bg: ['#fffaf0', '#fdf2de', '#f6e3c8'],
+    rings: [
+      [[134, 178, 72], [92, 146, 56], [92, 142, 48]],     // leaf green
+      [[238, 122, 138], [218, 86, 118], [206, 66, 102]],  // raspberry
+      [[248, 160, 106], [236, 124, 84], [216, 98, 52]],   // orange
+      [[246, 196, 88], [234, 158, 48], [190, 124, 20]],   // honey
+      [[198, 210, 88], [152, 182, 56], [116, 142, 34]],   // pear
+    ],
+    ink: [74, 40, 62], soft: [136, 98, 116], sep: [214, 186, 178], pop: [214, 58, 100],
+    track: [120, 60, 70, 0.07],
+    cake: [[238, 122, 138], [218, 86, 118]], icing: [255, 252, 244], lilac: [190, 140, 206],
   };
 
   const STILL = new URLSearchParams(location.search).has('still'); // no animation, for screenshots
@@ -36,33 +53,30 @@
   const RING_GAP = 14;     // space between bands
   const CORNER = 8;        // corner rounding on the flat ends
   const OUTER = 434;       // outer edge of the outermost ring
-  const TRACK = 'rgba(225, 215, 240, 0.045)';
+  const TRACK = `rgba(${PAL.track.join(', ')})`;
   const TAU = Math.PI * 2, NORTH = -Math.PI / 2;
   const DAY = 86400000, HOUR = 3600000, MIN = 60000, SEC = 1000;
 
-  // Pastel rainbow, outside in. `deep` is the tail end of each ring's gradient.
+  // Outside in. `deep` is the tail end of each ring's gradient.
   const RINGS = [
-    { label: 'DAYS',    r: OUTER - RING_W / 2 - 0 * (RING_W + RING_GAP), color: [246, 163, 177], deep: [226, 132, 160], font: 18 },
-    { label: 'HOURS',   r: OUTER - RING_W / 2 - 1 * (RING_W + RING_GAP), color: [251, 186, 143], deep: [236, 152, 116], font: 18 },
-    { label: 'MINUTES', r: OUTER - RING_W / 2 - 2 * (RING_W + RING_GAP), color: [242, 222, 149], deep: [233, 194, 112], font: 18 },
-    { label: 'SECONDS', r: OUTER - RING_W / 2 - 3 * (RING_W + RING_GAP), color: [151, 228, 194], deep: [104, 202, 178], font: 18 },
-    { label: '1/100',   r: OUTER - RING_W / 2 - 4 * (RING_W + RING_GAP), color: [165, 188, 249], deep: [146, 152, 232], font: 16 },
+    { label: 'DAYS',    r: OUTER - RING_W / 2 - 0 * (RING_W + RING_GAP), color: PAL.rings[0][0], deep: PAL.rings[0][1], text: PAL.rings[0][2], font: 18 },
+    { label: 'HOURS',   r: OUTER - RING_W / 2 - 1 * (RING_W + RING_GAP), color: PAL.rings[1][0], deep: PAL.rings[1][1], text: PAL.rings[1][2], font: 18 },
+    { label: 'MINUTES', r: OUTER - RING_W / 2 - 2 * (RING_W + RING_GAP), color: PAL.rings[2][0], deep: PAL.rings[2][1], text: PAL.rings[2][2], font: 18 },
+    { label: 'SECONDS', r: OUTER - RING_W / 2 - 3 * (RING_W + RING_GAP), color: PAL.rings[3][0], deep: PAL.rings[3][1], text: PAL.rings[3][2], font: 18 },
+    { label: '1/100',   r: OUTER - RING_W / 2 - 4 * (RING_W + RING_GAP), color: PAL.rings[4][0], deep: PAL.rings[4][1], text: PAL.rings[4][2], font: 16 },
   ];
   const LABEL_TRACKING = 0.2; // letter spacing, in em
   const LABEL_INSET = 13;     // gap between 12 o'clock and the first letter
 
-  const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
-    'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
-
   // ───────────── Options & clock ─────────────
   const q = new URLSearchParams(location.search);
   const NAME = q.get('name') || CONFIG.name;
-  const BORN = parseDate(q.get('born')) || parseDate(CONFIG.birthdate);
+  const BDAY = parseDay(q.get('day')) || parseDay(CONFIG.birthday);
   const SPEED = Math.max(0, parseFloat(q.get('speed')) || 1);
 
-  function parseDate(s) {
-    const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String(s || '').trim());
-    return m ? { y: +m[1], mo: +m[2] - 1, d: +m[3] } : null;
+  function parseDay(s) {
+    const m = /^(\d{1,2})-(\d{1,2})$/.exec(String(s || '').trim());
+    return m ? { mo: +m[1] - 1, d: +m[2] } : null;
   }
 
   // Local wall-clock time as a plain number, so DST changes never shift a day boundary.
@@ -72,11 +86,11 @@
   function cycleAt(t) {
     const y0 = new Date(t).getFullYear();
     for (let y = y0 - 1; y <= y0 + 1; y++) {
-      const start = new Date(y, BORN.mo, BORN.d).getTime();
-      const end = new Date(y, BORN.mo, BORN.d + 1).getTime();
+      const start = new Date(y, BDAY.mo, BDAY.d).getTime();
+      const end = new Date(y, BDAY.mo, BDAY.d + 1).getTime();
       if (t < end) {
-        const prev = new Date(y - 1, BORN.mo, BORN.d).getTime();
-        return { start, end, age: y - BORN.y, daysInYear: Math.round((wall(start) - wall(prev)) / DAY) };
+        const prev = new Date(y - 1, BDAY.mo, BDAY.d).getTime();
+        return { start, end, daysInYear: Math.round((wall(start) - wall(prev)) / DAY) };
       }
     }
   }
@@ -141,6 +155,8 @@
   const mix = (a, b, t) => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * t));
 
   document.querySelectorAll('.js-name').forEach((n) => (n.textContent = NAME));
+  RINGS.forEach((r, i) => document.documentElement.style.setProperty(`--ring${i}`, rgb(r.text)));
+  for (const k of ['ink', 'soft', 'sep', 'pop']) document.documentElement.style.setProperty(`--${k}`, rgb(PAL[k]));
   document.title = `${NAME}'s birthday countdown`;
 
   // ───────────── Layout ─────────────
@@ -175,10 +191,10 @@
     stage.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
     const cx = tx + CX * scale, cy = ty + CY * scale;
     $('bg').style.background =
-      `radial-gradient(circle at ${cx}px ${cy}px, #1f1a31 0%, #16121f ${Math.round(430 * scale)}px, #0c0a12 ${Math.round(1150 * scale)}px)`;
+      `radial-gradient(circle at ${cx}px ${cy}px, ${PAL.bg[0]} 0%, ${PAL.bg[1]} ${Math.round(430 * scale)}px, ${PAL.bg[2]} ${Math.round(1150 * scale)}px)`;
   }
 
-  // Faint pastel confetti dust across the whole screen.
+  // Faint confetti dust across the whole screen.
   function makeSpecks() {
     let seed = 11;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -188,7 +204,7 @@
       const x = x0 + rnd() * (x1 - x0), y = y0 + rnd() * (y1 - y0);
       specks.push({
         x, y, r: 0.7 + rnd() * 1.6, ph: rnd() * TAU, sp: 0.25 + rnd() * 0.7,
-        c: rnd() < 0.3 ? [244, 238, 228] : RINGS[Math.floor(rnd() * 5)].color,
+        c: rnd() < 0.3 ? PAL.lilac : RINGS[Math.floor(rnd() * 5)].color,
         a: 0.12 + rnd() * 0.3,
       });
     }
@@ -246,7 +262,7 @@
     if (c.createConicGradient && shimmer != null) {
       const g = c.createConicGradient(shimmer, CX, CY);
       g.addColorStop(0, rgb(ring.deep));
-      g.addColorStop(0.5, rgb(mix(ring.color, [255, 250, 242], 0.3)));
+      g.addColorStop(0.5, rgb(ring.color));
       g.addColorStop(1, rgb(ring.deep));
       fill = g;
     } else if (c.createConicGradient) {
@@ -313,8 +329,8 @@
     c.textBaseline = 'alphabetic';
     const span = TAU * Math.min(1, Math.max(0, frac));
     const labelSpan = g.width / ring.r;
-    const onTrack = () => { c.fillStyle = rgb(ring.color, 0.92); drawGlyphs(c, ring, g); };
-    // on the arc the letters are punched out, so the dark background shows through
+    const onTrack = () => { c.fillStyle = rgb(ring.text); drawGlyphs(c, ring, g); };
+    // on the arc the letters are punched out, so the background shows through
     const punched = () => {
       c.globalCompositeOperation = 'destination-out';
       c.fillStyle = '#000';
@@ -343,8 +359,9 @@
 
   // ───────────── Centrepiece, in the hole in the middle (radius 98) ─────────────
   const CENTERPIECE = (q.get('center') || CONFIG.centerpiece) === 'crown' ? 'crown' : 'cake';
-  const CREAM = [244, 238, 228], LILAC = [203, 175, 237], SOFT = [203, 196, 216];
-  const CANDLES = RINGS.map((r) => r.color).concat([LILAC]);
+  const CREAM = PAL.icing, SOFT = PAL.soft;
+  const GOLD = [246, 206, 104], GOLD_DEEP = [222, 160, 60];
+  const CANDLES = RINGS.map((r) => r.color); // decorative: one per ring colour
 
   function rrect(c, x, y, w, h, r) {
     if (c.roundRect) c.roundRect(x, y, w, h, r);
@@ -367,7 +384,7 @@
       const w = Math.pow(Math.max(0, Math.sin(sec * sp + ph)), party ? 2 : 6);
       if (w < 0.01) continue;
       c.globalAlpha = ga * w * 0.95;
-      c.fillStyle = rgb(mix(CREAM, RINGS[2].color, 0.35));
+      c.fillStyle = rgb(GOLD_DEEP);
       c.beginPath();
       starPath(c, x, y, size * (0.35 + 0.65 * w));
       c.fill();
@@ -386,7 +403,7 @@
   const CAKE_STARS = [[-66, -34, 7, 0.83, 0.3], [62, -50, 6, 0.67, 2.2], [70, 6, 5, 0.91, 4.1], [-72, 10, 5, 0.59, 5.3], [36, -66, 4.5, 0.74, 1.2]];
   const DRIPS = [[38, 10, 12], [21, 9, 7], [4, 11, 16], [-14, 9, 9], [-33, 10, 13]]; // [x, width, length]
 
-  function drawCake(c, sec, party, age) {
+  function drawCake(c, sec, party) {
     c.save();
     c.translate(CX, CY - 6);
     c.scale(1.1, 1.1);
@@ -401,8 +418,8 @@
 
     // sponge, with a row of piped pearls
     const body = c.createLinearGradient(0, -2, 0, 38);
-    body.addColorStop(0, rgb(RINGS[0].color));
-    body.addColorStop(1, rgb(RINGS[0].deep));
+    body.addColorStop(0, rgb(PAL.cake[0]));
+    body.addColorStop(1, rgb(PAL.cake[1]));
     c.fillStyle = body;
     c.beginPath();
     rrect(c, -50, -2, 100, 40, [6, 6, 3, 3]);
@@ -434,12 +451,11 @@
     c.closePath();
     c.fill();
 
-    // candles: one per year, in the ring colours
-    const n = Math.max(1, Math.min(12, age || 1));
-    const gap = Math.min(15, 86 / n);
-    const xs = Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * gap);
+    // candles, in the ring colours
+    const gap = 17;
+    const xs = CANDLES.map((_, i) => (i - (CANDLES.length - 1) / 2) * gap);
     xs.forEach((x, i) => {
-      c.fillStyle = rgb(CANDLES[i % CANDLES.length]);
+      c.fillStyle = rgb(CANDLES[i]);
       c.beginPath();
       rrect(c, x - 3, -24, 6, 23, [2, 2, 0, 0]);
       c.fill();
@@ -452,37 +468,41 @@
       c.stroke();
       c.restore();
     });
-    c.strokeStyle = rgb([95, 88, 115]);
+    c.strokeStyle = rgb(PAL.sep);
     c.lineWidth = 1.4;
     c.lineCap = 'round';
     c.beginPath();
     for (const x of xs) { c.moveTo(x, -24); c.lineTo(x, -28.5); }
     c.stroke();
 
-    // flames: a warm halo, then the flame, each flickering on its own
+    // flames: an amber glow, then the flame with a darker rim so it reads on cream,
+    // each flickering on its own
     const grow = party ? 1.12 : 1;
     xs.forEach((x, i) => {
       const ph = i * 2.39;
       const f1 = Math.sin(sec * 6.1 + ph), f2 = Math.sin(sec * 9.7 + ph * 1.7), f3 = Math.sin(sec * 1.9 + ph * 0.6);
-      const halo = c.createRadialGradient(x, -34, 0, x, -34, 17);
-      halo.addColorStop(0, rgb(RINGS[2].color, 0.2 + 0.035 * f1));
-      halo.addColorStop(1, rgb(RINGS[2].color, 0));
+      const halo = c.createRadialGradient(x, -34, 0, x, -34, 18);
+      halo.addColorStop(0, rgb([255, 168, 60], 0.42 + 0.06 * f1));
+      halo.addColorStop(1, rgb([255, 168, 60], 0));
       c.fillStyle = halo;
-      c.fillRect(x - 17, -51, 34, 34);
+      c.fillRect(x - 18, -52, 36, 36);
 
       c.save();
       c.translate(x, -26.5);
       c.rotate(0.07 * f3 + 0.025 * f2);
       c.scale(grow * (1 - 0.03 * f1), grow * (1 + 0.06 * f1 + 0.035 * f2));
-      const h = 14;
+      const h = 16;
       const g = c.createLinearGradient(0, 0, 0, -h);
-      g.addColorStop(0, 'rgb(255, 251, 240)');
-      g.addColorStop(0.45, 'rgb(250, 230, 168)');
-      g.addColorStop(1, rgb(RINGS[1].color));
+      g.addColorStop(0, 'rgb(255, 226, 110)');
+      g.addColorStop(0.45, 'rgb(255, 170, 48)');
+      g.addColorStop(1, 'rgb(240, 92, 44)');
       c.fillStyle = g;
       c.beginPath();
-      flamePath(c, h, 3.6);
+      flamePath(c, h, 4.2);
       c.fill();
+      c.strokeStyle = 'rgb(226, 92, 36)';
+      c.lineWidth = 0.9;
+      c.stroke();
       c.restore();
     });
 
@@ -516,14 +536,14 @@
     c.translate(CX, CY + 2);
     c.scale(1.05, 1.05);
     const gold = c.createLinearGradient(0, -40, 0, 34);
-    gold.addColorStop(0, rgb(mix(RINGS[2].color, CREAM, 0.35)));
-    gold.addColorStop(1, rgb(RINGS[2].deep));
+    gold.addColorStop(0, rgb(mix(GOLD, CREAM, 0.35)));
+    gold.addColorStop(1, rgb(GOLD_DEEP));
     c.lineJoin = 'round';
     c.lineWidth = 5; // a stroke in the fill colour rounds off the points
     c.fillStyle = c.strokeStyle = gold;
     c.beginPath(); crownPath(c); c.fill(); c.stroke();
 
-    const band = rgb(mix(RINGS[2].deep, RINGS[1].deep, 0.25));
+    const band = rgb(mix(GOLD_DEEP, [200, 140, 90], 0.25));
     c.fillStyle = c.strokeStyle = band;
     c.lineWidth = 3;
     c.beginPath(); bandPath2(c); c.fill(); c.stroke();
@@ -544,7 +564,7 @@
     };
     gem(0, 24.5, 7, 5.5, RINGS[0].color);
     gem(-27, 23, 4, 4, RINGS[3].color);
-    gem(27, 23, 4, 4, RINGS[4].color);
+    gem(27, 23, 4, 4, RINGS[3].color);
 
     // now and then a soft gleam slides across the gold
     const T = 7, p = (sec % T) / 1.6;
@@ -582,13 +602,13 @@
       sparks.push({
         x: x + Math.cos(d) * Math.random() * RING_W * 0.4, y: y + Math.sin(d) * Math.random() * RING_W * 0.4,
         vx: Math.cos(d) * v, vy: Math.sin(d) * v, life: 1, decay: 0.006 + Math.random() * 0.01,
-        r: 1.2 + Math.random() * 2.4, c: Math.random() < 0.35 ? [255, 250, 240] : ring.color,
+        r: 1.2 + Math.random() * 2.4, c: Math.random() < 0.35 ? ring.deep : ring.color,
       });
     }
     if (sparks.length > 500) sparks = sparks.slice(sparks.length - 500);
   }
 
-  const CONFETTI_COLORS = RINGS.map((r) => r.color).concat([[244, 238, 228], [203, 175, 237]]);
+  const CONFETTI_COLORS = RINGS.map((r) => r.color).concat([PAL.pop, PAL.lilac]);
   function addConfetti(x, y, vx, vy) {
     confetti.push({
       x, y, vx, vy, rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 0.15,
@@ -723,7 +743,7 @@
     }
     c.globalAlpha = innerAlpha;
     if (CENTERPIECE === 'crown') drawCrown(c, sec, party);
-    else drawCake(c, sec, party, st.cy.age);
+    else drawCake(c, sec, party);
     c.globalAlpha = 1;
     drawParticles(c, dt, sec, party);
 
@@ -737,11 +757,14 @@
       setText(el.sword, st.sleeps === 1 ? 'sleep' : 'sleeps');
       if (st.sleeps !== lastSleeps) { lastSleeps = st.sleeps; renderDots(st.sleeps); }
     }
-    const age = st.cy.age;
-    if (frame.age !== age) {
-      frame.age = age;
-      document.querySelectorAll('.js-age').forEach((n) => (n.textContent = age));
-      document.querySelectorAll('.js-ageword').forEach((n) => (n.textContent = NUMBER_WORDS[age] || age));
+  }
+
+  // Shrink the lines with the name in them until they fit the panel.
+  function fitName() {
+    for (const [sel, weight, max] of [['.title', 400, 58], ['.pname', 900, 210]]) {
+      const node = document.querySelector(sel);
+      ctx.font = `${weight} ${max}px 'Londrina Solid'`;
+      node.style.fontSize = `${Math.min(max, Math.floor((max * 530) / ctx.measureText(node.textContent).width))}px`;
     }
   }
 
@@ -812,7 +835,7 @@
   layout();
   keepAwake();
   const fontsReady = document.fonts
-    ? Promise.race([document.fonts.load('500 18px Jost'), new Promise((r) => setTimeout(r, 1500))])
+    ? Promise.race([Promise.all([document.fonts.load('500 18px Jost'), document.fonts.load("400 58px 'Londrina Solid'"), document.fonts.load("900 210px 'Londrina Solid'")]), new Promise((r) => setTimeout(r, 1500))])
     : Promise.resolve();
-  fontsReady.then(() => { glyphCache.clear(); requestAnimationFrame(frame); });
+  fontsReady.then(() => { glyphCache.clear(); fitName(); requestAnimationFrame(frame); });
 })();

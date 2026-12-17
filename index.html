@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#100d19">
+<meta name="theme-color" content="#fdf2de">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="robots" content="noindex, nofollow">
 <title>Birthday Countdown</title>
@@ -11,19 +11,10 @@
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="fonts.css">
 <style>
-  :root {
-    --cream: #f4eee4;
-    --soft: #cbc4d8;
-    --muted: #8f89a3;
-    --rose: #f6a3b1;
-    --apricot: #fbba8f;
-    --butter: #f2de95;
-    --mint: #97e4c2;
-    --peri: #a5bcf9;
-  }
+  /* --ring0…4, --ink, --soft, --sep and --pop are set from the palette in app.js */
   html, body {
     margin: 0; height: 100%; overflow: hidden;
-    background: #100d19;
+    background: #fdf2de;
     -webkit-user-select: none; user-select: none;
     -webkit-tap-highlight-color: transparent;
     touch-action: none;
@@ -35,7 +26,7 @@
   #stage {
     position: absolute; left: 0; top: 0; width: 1600px; height: 1000px;
     transform-origin: 0 0; pointer-events: none;
-    color: var(--cream);
+    color: var(--ink);
   }
   .panel {
     position: absolute; left: 1012px; top: 0; width: 570px; height: 1000px;
@@ -46,7 +37,7 @@
   .title { font: 400 58px/1.05 'Londrina Solid', sans-serif; color: var(--soft); }
   .days { display: flex; align-items: baseline; gap: 18px; margin-top: 8px; margin-left: -4px; }
   .dnum { font: 900 250px/0.9 'Londrina Solid', sans-serif; letter-spacing: -0.01em; }
-  .dword { font: 900 76px/1 'Londrina Solid', sans-serif; color: var(--rose); }
+  .dword { font: 900 76px/1 'Londrina Solid', sans-serif; color: var(--ring0); }
 
   .clock { display: flex; align-items: flex-start; margin-top: 30px; }
   .unit { display: flex; flex-direction: column; align-items: center; }
@@ -55,26 +46,26 @@
   .digits i { display: inline-block; width: 0.54em; text-align: center; font-style: normal; }
   .cap { font: 500 13px/1 'Jost', sans-serif; letter-spacing: 0.26em; text-transform: uppercase; margin-top: 14px; padding-left: 0.26em; }
   .sep { width: 34px; height: 96px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 20px; }
-  .sep i { display: block; width: 8px; height: 8px; border-radius: 50%; background: #5f5973; }
+  .sep i { display: block; width: 8px; height: 8px; border-radius: 50%; background: var(--sep); }
 
   .sleeps { margin-top: 62px; font: 400 46px/1.1 'Londrina Solid', sans-serif; color: var(--soft); }
-  .sleeps b { font-weight: 900; color: var(--cream); }
+  .sleeps b { font-weight: 900; color: var(--ink); }
   .dots { display: flex; gap: 11px; margin-top: 20px; height: 16px; }
   .dots i { display: block; width: 16px; height: 16px; border-radius: 50%; }
 
-  .ptitle { font: 400 76px/1.05 'Londrina Solid', sans-serif; color: var(--butter); }
+  .ptitle { font: 400 76px/1.05 'Londrina Solid', sans-serif; color: var(--pop); }
   .pname { font: 900 210px/0.95 'Londrina Solid', sans-serif; margin: 6px 0 0 -4px; }
   .psub { font: 400 54px/1.1 'Londrina Solid', sans-serif; color: var(--soft); margin-top: 22px; }
 
   #hint {
     position: fixed; left: 0; right: 0; bottom: 22px; text-align: center;
     font: 500 13px 'Jost', sans-serif; letter-spacing: 0.24em; text-transform: uppercase;
-    color: var(--muted); opacity: 0; transition: opacity 1.2s; pointer-events: none;
+    color: var(--soft); opacity: 0; transition: opacity 1.2s; pointer-events: none;
   }
   #hint.show { opacity: 0.8; }
   #fps {
     position: fixed; left: 10px; top: 8px; font: 500 14px 'Jost', sans-serif;
-    color: var(--mint); opacity: 0.8; pointer-events: none;
+    color: var(--soft); opacity: 0.8; pointer-events: none;
   }
 </style>
 </head>
@@ -85,16 +76,16 @@
 
 <div id="stage">
   <section class="panel" id="countdown">
-    <div class="title"><span class="js-name">Elisa</span> turns <span class="js-age">6</span> in</div>
+    <div class="title"><span class="js-name">Jacqueline</span>’s birthday is in</div>
     <div class="days"><span class="dnum" id="dnum">0</span><span class="dword" id="dword">days</span></div>
     <div class="clock">
-      <div class="unit"><div class="digits" id="hh"><i>0</i><i>0</i></div><div class="cap" style="color: var(--apricot)">Hours</div></div>
+      <div class="unit"><div class="digits" id="hh"><i>0</i><i>0</i></div><div class="cap" style="color: var(--ring1)">Hours</div></div>
       <div class="sep"><i></i><i></i></div>
-      <div class="unit"><div class="digits" id="mm"><i>0</i><i>0</i></div><div class="cap" style="color: var(--butter)">Minutes</div></div>
+      <div class="unit"><div class="digits" id="mm"><i>0</i><i>0</i></div><div class="cap" style="color: var(--ring2)">Minutes</div></div>
       <div class="sep"><i></i><i></i></div>
-      <div class="unit"><div class="digits" id="ss"><i>0</i><i>0</i></div><div class="cap" style="color: var(--mint)">Seconds</div></div>
+      <div class="unit"><div class="digits" id="ss"><i>0</i><i>0</i></div><div class="cap" style="color: var(--ring3)">Seconds</div></div>
       <div class="sep"><i></i><i></i></div>
-      <div class="unit"><div class="digits" id="cc"><i>0</i><i>0</i></div><div class="cap" style="color: var(--peri)">1/100</div></div>
+      <div class="unit"><div class="digits" id="cc"><i>0</i><i>0</i></div><div class="cap" style="color: var(--ring4)">1/100</div></div>
     </div>
     <div class="sleeps"><b id="snum">0</b> <span id="sword">sleeps</span> to go</div>
     <div class="dots" id="dots"></div>
@@ -102,8 +93,8 @@
 
   <section class="panel" id="party" hidden>
     <div class="ptitle">Happy birthday,</div>
-    <div class="pname"><span class="js-name">Elisa</span>!</div>
-    <div class="psub">You are <span class="js-ageword">six</span> today</div>
+    <div class="pname"><span class="js-name">Jacqueline</span>!</div>
+    <div class="psub">Today is all about you</div>
   </section>
 </div>
 
